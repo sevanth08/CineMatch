@@ -6,7 +6,8 @@ A cinematic movie-discovery experience built with React, Vite, Supabase and TMDB
 
 - Mood-based film discovery through the existing Supabase TMDB Edge Function.
 - Search and weekly trending films.
-- Film details, posters and watchlist actions.
+- Expanded film files with cast, crew, runtime, genres, trailers, similar films and India streaming availability when listed by TMDB.
+- Interactive trailer playback, related-film exploration and watchlist actions.
 - Email/password and Google authentication through Supabase.
 - A local 40-film taste-matching catalogue using genre, theme and director signals.
 - Noir and Technicolor visual themes.
@@ -54,11 +55,11 @@ Movie metadata and posters are provided by [The Movie Database (TMDB)](https://w
 
 ## Hero background video
 
-The hero video is loaded from `public/assets/107142-675298847.mp4` at build time. Copy the existing CineMatch clip into that location before deploying:
+The hero video is loaded from `public/assets/city-intersection.mp4` at build time. Add the compressed city-intersection clip at that location before deploying:
 
 ```powershell
 New-Item -ItemType Directory -Force public\assets
-Copy-Item assets\107142-675298847.mp4 public\assets\107142-675298847.mp4
+Copy-Item .\city-intersection.mp4 public\assets\city-intersection.mp4
 ```
 
 The video is muted, loops, plays inline, and is hidden when the browser reports a media-loading error. A static cinematic hero remains visible as the fallback.
