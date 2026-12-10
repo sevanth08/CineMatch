@@ -5,6 +5,7 @@ import { supabase, supabaseReady } from "./lib/supabase.js";
 const EDGE_BASE = String(window.CINEMATCH_CONFIG?.SUPABASE_URL || "").replace(/\/$/, "");
 const API_KEY = window.CINEMATCH_CONFIG?.SUPABASE_PUBLISHABLE_KEY || "";
 const IMAGE_BASE = "https://image.tmdb.org/t/p/w500";
+const HERO_VIDEO = `${import.meta.env.BASE_URL}assets/107142-675298847.mp4`;
 const GENRES = {28:"Action",12:"Adventure",16:"Animation",35:"Comedy",80:"Crime",99:"Documentary",18:"Drama",10751:"Family",14:"Fantasy",36:"History",27:"Horror",10402:"Music",9648:"Mystery",10749:"Romance",878:"Sci-Fi",53:"Thriller",10752:"War"};
 const MOODS = [
   {id:"feelgood",label:"Feel-good",genres:[35,10751,10402],without:"27,53,80,10752",rating:6.8,icon:"☀"},
@@ -39,6 +40,7 @@ function App() {
   const [mood, setMood] = useState(null);
   const [moodMovies, setMoodMovies] = useState([]);
   const [trending, setTrending] = useState([]);
+  const [trendingMessage, setTrendingMessage] = useState("Loading this week’s films…");
   const [search, setSearch] = useState("");
   const [searchMovies, setSearchMovies] = useState([]);
   const [searchMessage, setSearchMessage] = useState("");
@@ -99,8 +101,16 @@ function App() {
 
   useEffect(() => {
     let alive = true;
-    movieRequest({action:"trending"}).then((items) => { if (alive) setTrending(items); })
-      .catch(() => { if (alive) setNotice("Trending films are temporarily unavailable. You can still explore your catalogue."); });
+    movieRequest({action:"trending"})
+      .then((items) => {
+        if (!alive) return;
+        setTrending(items);
+        setTrendingMessage(items.length ? "" : "TMDB returned no trending films. Please try again shortly.");
+      })
+      .catch((error) => {
+        if (!alive) return;
+        setTrendingMessage(error.message || "Trending films are temporarily unavailable.");
+      });
     return () => { alive = false; };
   }, []);
 
@@ -212,6 +222,9 @@ function App() {
 
     <main id="top">
       <section className="hero">
+        <video className="hero-video" autoPlay muted loop playsInline preload="metadata" aria-hidden="true" tabIndex={-1} onError={(event) => { event.currentTarget.hidden = true; }}>
+          <source src={HERO_VIDEO} type="video/mp4" />
+        </video>
         <div className="hero-copy">
           <p className="eyebrow"><span></span> YOUR PERSONAL FILM CLUB</p>
           <h1>Find the film<br/><em>you feel like.</em></h1>
@@ -241,7 +254,7 @@ function App() {
 
       <section className="section trending-section" id="trending">
         <div className="section-heading"><div><p className="eyebrow">02 / THE CROWD IS WATCHING</p><h2>In the <em>spotlight.</em></h2></div><p>What's making waves this week.<br/>Your next obsession might be here.</p></div>
-        {trending.length ? <MovieGrid movies={trending} saved={isSaved} onSave={toggleWatchlist} onDetails={setActiveMovie}/> : <p className="muted-copy">Trending titles will appear here when the movie service responds.</p>}
+        {trending.length ? <MovieGrid movies={trending} saved={isSaved} onSave={toggleWatchlist} onDetails={setActiveMovie}/> : <p className="muted-copy" role="status">{trendingMessage}</p>}
       </section>
 
       <section className="section search-section" id="search">
