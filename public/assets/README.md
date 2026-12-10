@@ -1,1 +1,1 @@
-Place the existing CineMatch background clip here as `107142-675298847.mp4`. The React hero loads it from the Vite base path. Keep the file optimized for web delivery (H.264 MP4, ideally under 15 MB).
+Place the optimized hero clip here as `city-intersection.mp4`. The React hero loads it from the Vite base path at `assets/city-intersection.mp4`. The supplied original was transcoded to a short H.264 MP4 for web delivery. Keep it muted and compressed; the site falls back to its static hero if the file is absent or media playback is unavailable.
