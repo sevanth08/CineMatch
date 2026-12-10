@@ -16,3 +16,11 @@
 @media(max-width:900px){.site-header{padding:0 4vw;gap:20px}.main-nav{gap:15px}.hero{padding-left:6vw;padding-right:6vw;min-height:600px}.hero-art{transform:scale(.85)}.poster-grid{grid-template-columns:repeat(4,minmax(0,1fr))}.section{padding:75px 5vw}}
 @media(max-width:650px){.site-header{height:68px;gap:10px}.main-nav{display:none}.header-actions{margin-left:auto}.user-label{display:none}.hero{display:block;min-height:760px;padding:80px 7vw 80px}.hero h1{font-size:clamp(58px,16vw,88px)}.hero-art{height:340px;margin-top:20px;transform:scale(.78)}.hero-foot{left:7vw;right:7vw;font-size:7px}.hero-foot span:nth-child(2){display:none}.section{padding:65px 6vw}.section-heading{display:block}.section-heading>p{margin-top:15px}.mood-grid{grid-template-columns:repeat(2,1fr)}.mood-tile{height:76px;padding:0 12px;gap:8px;font-size:12px}.poster-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.movie-card-info{padding:10px}.movie-card-info h3{font-size:12px}.taste-panel{padding:20px}.favourite-entry{flex-direction:column}.taste-bottom{align-items:stretch;flex-wrap:wrap}.taste-bottom>label{width:100%}.taste-bottom select{flex:1}.taste-bottom .button{width:100%;margin:5px 0 0}.recommendation h3{font-size:16px}.recommendation{gap:12px}.movie-modal{grid-template-columns:100px 1fr;padding:25px;gap:16px}.movie-modal h2{font-size:25px}.movie-modal img{max-height:180px}.auth-modal{padding:30px 24px}.site-footer{padding:45px 6vw 30px}}
 @media(prefers-reduced-motion:reduce){*,*:before,*:after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
+
+
+/* Cinematic background video layer. The hero remains readable if video is unavailable. */
+.hero{isolation:isolate;overflow:hidden}
+.hero:before{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;background:linear-gradient(90deg,rgba(9,10,15,.96) 0%,rgba(9,10,15,.78) 44%,rgba(9,10,15,.42) 100%),linear-gradient(0deg,var(--bg) 0%,transparent 42%)}
+.hero-video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:-2;opacity:.48;filter:saturate(.7) contrast(1.08)}
+.hero-art{z-index:1}
+@media(prefers-reduced-motion:reduce){.hero-video{display:none}}

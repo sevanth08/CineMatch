@@ -50,3 +50,15 @@ The first React foundation retains the existing core discovery loop. Reels, Roul
 ## Credits
 
 Movie metadata and posters are provided by [The Movie Database (TMDB)](https://www.themoviedb.org/). CineMatch is not endorsed or certified by TMDB.
+
+
+## Hero background video
+
+The hero video is loaded from `public/assets/107142-675298847.mp4` at build time. Copy the existing CineMatch clip into that location before deploying:
+
+```powershell
+New-Item -ItemType Directory -Force public\assets
+Copy-Item assets\107142-675298847.mp4 public\assets\107142-675298847.mp4
+```
+
+The video is muted, loops, plays inline, and is hidden when the browser reports a media-loading error. A static cinematic hero remains visible as the fallback.
