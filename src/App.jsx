@@ -62,8 +62,17 @@ function App() {
   const [detailsLoading, setDetailsLoading] = useState(false);
   const [trailerKey, setTrailerKey] = useState("");
   const [notice, setNotice] = useState("");
+  const [loadHeroVideo, setLoadHeroVideo] = useState(false);
 
   const results = useMemo(() => recommendFromCatalogue(favourites, selectedThemes, genre), [favourites, selectedThemes, genre]);
+
+  // Let the page paint before requesting the decorative background video.
+  // Respect reduced-motion preferences and keep the hero usable without video.
+  useEffect(() => {
+    if (window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) return undefined;
+    const timer = window.setTimeout(() => setLoadHeroVideo(true), 1500);
+    return () => window.clearTimeout(timer);
+  }, []);
 
   useEffect(() => {
     document.documentElement.dataset.theme = theme;
@@ -259,9 +268,11 @@ function App() {
 
     <main id="top">
       <section className="hero">
-        <video className="hero-video" autoPlay muted loop playsInline preload="metadata" aria-hidden="true" tabIndex={-1} onError={(event) => { event.currentTarget.hidden = true; }}>
-          <source src={HERO_VIDEO} type="video/mp4" />
-        </video>
+        {loadHeroVideo && (
+          <video className="hero-video" autoPlay muted loop playsInline preload="none" aria-hidden="true" tabIndex={-1} onError={(event) => { event.currentTarget.hidden = true; }}>
+            <source src={HERO_VIDEO} type="video/mp4" />
+          </video>
+        )}
         <div className="hero-copy">
           <p className="eyebrow"><span></span> YOUR PERSONAL FILM CLUB</p>
           <h1>Find the film<br/><em>you feel like.</em></h1>
