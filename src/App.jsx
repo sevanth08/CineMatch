@@ -5,7 +5,7 @@ import { supabase, supabaseReady } from "./lib/supabase.js";
 const EDGE_BASE = String(window.CINEMATCH_CONFIG?.SUPABASE_URL || "").replace(/\/$/, "");
 const API_KEY = window.CINEMATCH_CONFIG?.SUPABASE_PUBLISHABLE_KEY || "";
 const IMAGE_BASE = "https://image.tmdb.org/t/p/w500";
-const HERO_VIDEO = `${import.meta.env.BASE_URL}assets/107142-675298847.mp4`;
+const HERO_VIDEO = `${import.meta.env.BASE_URL}assets/city-intersection.mp4`;
 const GENRES = {28:"Action",12:"Adventure",16:"Animation",35:"Comedy",80:"Crime",99:"Documentary",18:"Drama",10751:"Family",14:"Fantasy",36:"History",27:"Horror",10402:"Music",9648:"Mystery",10749:"Romance",878:"Sci-Fi",53:"Thriller",10752:"War"};
 const MOODS = [
   {id:"feelgood",label:"Feel-good",genres:[35,10751,10402],without:"27,53,80,10752",rating:6.8,icon:"☀"},
@@ -26,7 +26,7 @@ async function movieRequest(params) {
   const response = await fetch(url, { headers: { apikey: API_KEY } });
   const body = await response.json().catch(() => ({}));
   if (!response.ok) throw new Error(body.error || "The movie service could not complete that request.");
-  return body.results || [];
+  return params.action === "details" ? body.movie : (body.results || []);
 }
 
 function movieMeta(movie) {
@@ -58,6 +58,9 @@ function App() {
   const [authMessage, setAuthMessage] = useState("");
   const [authBusy, setAuthBusy] = useState(false);
   const [activeMovie, setActiveMovie] = useState(null);
+  const [movieDetails, setMovieDetails] = useState(null);
+  const [detailsLoading, setDetailsLoading] = useState(false);
+  const [trailerKey, setTrailerKey] = useState("");
   const [notice, setNotice] = useState("");
 
   const results = useMemo(() => recommendFromCatalogue(favourites, selectedThemes, genre), [favourites, selectedThemes, genre]);
@@ -161,6 +164,21 @@ function App() {
     finally { setLoadingSearch(false); }
   };
 
+  const openMovie = async (movie) => {
+    setActiveMovie(movie);
+    setMovieDetails(null);
+    setTrailerKey("");
+    setDetailsLoading(true);
+    try {
+      const details = await movieRequest({action:"details",id:String(movie.id)});
+      setMovieDetails(details || null);
+    } catch (error) {
+      setNotice(error.message || "Full movie details are temporarily unavailable.");
+    } finally {
+      setDetailsLoading(false);
+    }
+  };
+
   const toggleWatchlist = async (movie) => {
     if (!user || !supabase) {
       setAuthMode("signin"); setAuthOpen(true);
@@ -220,6 +238,11 @@ function App() {
 
   const toggleTheme = () => setTheme((current) => current === "noir" ? "technicolor" : "noir");
   const isSaved = (movie) => watchlist.some((item) => Number(item.tmdb_id) === Number(movie.id));
+  const director = movieDetails?.credits?.crew?.find((person) => person.job === "Director");
+  const writers = (movieDetails?.credits?.crew || []).filter((person) => person.job === "Writer" || person.job === "Screenplay");
+  const relatedMovies = movieDetails?.similar?.length ? movieDetails.similar : (movieDetails?.recommendations || []);
+  const indiaProviders = movieDetails?.watch_providers;
+  const providerList = [...(indiaProviders?.flatrate || []), ...(indiaProviders?.rent || []), ...(indiaProviders?.buy || [])].filter((provider, index, all) => all.findIndex((item) => item.provider_id === provider.provider_id) === index).slice(0, 8);
 
   return <div className="app-shell">
     <header className="site-header">
@@ -263,19 +286,19 @@ function App() {
         </div>
         {moodMessage && <p className="status-line" role="status">{moodMessage}</p>}
         {loadingMood && <div className="poster-grid">{[1,2,3,4,5].map((n)=><div className="skeleton-poster" key={n}/>)}</div>}
-        {!loadingMood && moodMovies.length > 0 && <MovieGrid movies={moodMovies} saved={isSaved} onSave={toggleWatchlist} onDetails={setActiveMovie}/>}
+        {!loadingMood && moodMovies.length > 0 && <MovieGrid movies={moodMovies} saved={isSaved} onSave={toggleWatchlist} onDetails={openMovie}/>}
       </section>
 
       <section className="section trending-section" id="trending">
         <div className="section-heading"><div><p className="eyebrow">02 / THE CROWD IS WATCHING</p><h2>In the <em>spotlight.</em></h2></div><p>What's making waves this week.<br/>Your next obsession might be here.</p></div>
-        {trending.length ? <MovieGrid movies={trending} saved={isSaved} onSave={toggleWatchlist} onDetails={setActiveMovie}/> : <p className="muted-copy" role="status">{trendingMessage}</p>}
+        {trending.length ? <MovieGrid movies={trending} saved={isSaved} onSave={toggleWatchlist} onDetails={openMovie}/> : <p className="muted-copy" role="status">{trendingMessage}</p>}
       </section>
 
       <section className="section search-section" id="search">
         <div className="section-heading"><div><p className="eyebrow">03 / YOU NAME IT</p><h2>Looking for <em>something?</em></h2></div><p>Search the film archive<br/>and follow your curiosity.</p></div>
         <form className="search-form" onSubmit={runSearch}><span>⌕</span><input value={search} onChange={(e)=>setSearch(e.target.value)} placeholder="Search a title…" aria-label="Search films" maxLength={100}/><button type="submit" disabled={loadingSearch}>{loadingSearch?"Searching…":"Search ↗"}</button></form>
         {searchMessage && <p className="status-line" role="status">{searchMessage}</p>}
-        {searchMovies.length > 0 && <MovieGrid movies={searchMovies} saved={isSaved} onSave={toggleWatchlist} onDetails={setActiveMovie}/>}
+        {searchMovies.length > 0 && <MovieGrid movies={searchMovies} saved={isSaved} onSave={toggleWatchlist} onDetails={openMovie}/>}
       </section>
 
       <section className="section taste-section" id="taste">
@@ -311,7 +334,54 @@ function App() {
       <div className="auth-links">{authMode==="signin" ? <><button onClick={()=>{setAuthMode("signup");setAuthMessage("");}}>Create account</button><button onClick={()=>{setAuthMode("reset");setAuthMessage("");}}>Forgot password?</button></> : authMode!=="recovery" ? <button onClick={()=>{setAuthMode("signin");setAuthMessage("");}}>Back to sign in</button> : null}</div>
     </section></div>}
 
-    {activeMovie && <div className="modal-backdrop" onMouseDown={(e)=>{if(e.target===e.currentTarget)setActiveMovie(null);}}><section className="movie-modal" role="dialog" aria-modal="true" aria-labelledby="movie-title"><button className="modal-close" onClick={()=>setActiveMovie(null)} aria-label="Close">×</button>{activeMovie.poster_path && <img src={IMAGE_BASE + activeMovie.poster_path} alt={"Poster for "+activeMovie.title}/>}<div><p className="eyebrow">FEATURE PRESENTATION</p><h2 id="movie-title">{activeMovie.title}</h2><p>{movieMeta(activeMovie)}</p><p>{activeMovie.overview || "No synopsis is available for this film."}</p><button className="button button-gold" onClick={()=>toggleWatchlist(activeMovie)}>{isSaved(activeMovie)?"Remove from watchlist":"Add to watchlist"}</button></div></section></div>}
+    {activeMovie && <div className="modal-backdrop movie-backdrop-layer" onMouseDown={(e)=>{if(e.target===e.currentTarget){setActiveMovie(null);setTrailerKey("");}}}>
+      <section className="movie-modal movie-detail-modal" role="dialog" aria-modal="true" aria-labelledby="movie-title">
+        <button className="modal-close" onClick={()=>{setActiveMovie(null);setTrailerKey("");}} aria-label="Close movie details">×</button>
+        <div className="movie-detail-hero" style={{backgroundImage:movieDetails?.backdrop_path ? `linear-gradient(90deg,rgba(12,13,18,.98),rgba(12,13,18,.72) 58%,rgba(12,13,18,.3)),url(${"https://image.tmdb.org/t/p/w1280"+movieDetails.backdrop_path})` : "none"}}>
+          <div className="movie-detail-poster">{(movieDetails?.poster_path || activeMovie.poster_path) ? <img src={IMAGE_BASE + (movieDetails?.poster_path || activeMovie.poster_path)} alt={"Poster for "+activeMovie.title}/> : <div className="poster-fallback">{activeMovie.title}</div>}</div>
+          <div className="movie-detail-copy">
+            <p className="eyebrow">CINEMATCH FILM FILE · {movieDetails?.year || activeMovie.year || "FEATURE"}</p>
+            <h2 id="movie-title">{movieDetails?.title || activeMovie.title}</h2>
+            {movieDetails?.tagline && <p className="movie-tagline">“{movieDetails.tagline}”</p>}
+            <div className="movie-facts">
+              <span>★ {Number(movieDetails?.rating ?? activeMovie.rating ?? 0).toFixed(1)} <small> / 10</small></span>
+              {movieDetails?.runtime > 0 && <span>{Math.floor(movieDetails.runtime/60)}h {movieDetails.runtime%60}m</span>}
+              {movieDetails?.release_date && <span>{new Date(movieDetails.release_date+"T00:00:00").toLocaleDateString("en-IN",{day:"numeric",month:"short",year:"numeric"})}</span>}
+              {movieDetails?.original_language && <span>{movieDetails.original_language.toUpperCase()}</span>}
+            </div>
+            <div className="movie-genre-tags">{(movieDetails?.genres || []).map((item)=><span key={item.id}>{item.name}</span>)}</div>
+            <p className="movie-overview">{movieDetails?.overview || activeMovie.overview || "A synopsis has not been added for this film yet."}</p>
+            {detailsLoading && <p className="detail-loading" role="status">Loading cast, crew and film information…</p>}
+            <div className="movie-primary-actions">
+              <button className="button button-gold" onClick={()=>toggleWatchlist(movieDetails || activeMovie)}>{isSaved(activeMovie)?"✓ In your watchlist":"＋ Add to watchlist"}</button>
+              {movieDetails?.trailers?.[0] && <button className="button button-outline" onClick={()=>setTrailerKey(movieDetails.trailers[0].key)}>▶ Watch trailer</button>}
+              <a className="button button-outline" href={`https://www.themoviedb.org/movie/${activeMovie.id}`} target="_blank" rel="noreferrer">TMDB ↗</a>
+            </div>
+          </div>
+        </div>
+        {trailerKey && <div className="trailer-panel"><div className="trailer-heading"><span>OFFICIAL TRAILER</span><button onClick={()=>setTrailerKey("")}>Close ×</button></div><div className="trailer-frame"><iframe src={`https://www.youtube-nocookie.com/embed/${trailerKey}?autoplay=1&rel=0`} title={`Trailer for ${activeMovie.title}`} allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowFullScreen/></div></div>}
+        <div className="movie-detail-lower">
+          <section className="detail-column">
+            <p className="eyebrow">BEHIND THE FRAME</p>
+            {director && <div className="credit-line"><small>DIRECTOR</small><strong>{director.name}</strong></div>}
+            {writers.length>0 && <div className="credit-line"><small>WRITTEN BY</small><strong>{[...new Set(writers.map((person)=>person.name))].join(", ")}</strong></div>}
+            {movieDetails?.production_companies?.length>0 && <div className="credit-line"><small>PRODUCTION</small><strong>{movieDetails.production_companies.map((company)=>company.name).join(" · ")}</strong></div>}
+            {movieDetails?.votes>0 && <div className="credit-line"><small>COMMUNITY SCORE</small><strong>{Number(movieDetails.rating).toFixed(1)} / 10 · {Number(movieDetails.votes).toLocaleString("en-IN")} votes</strong></div>}
+            {providerList.length>0 && <div className="provider-block"><small>WHERE TO WATCH IN INDIA</small><div className="provider-list">{providerList.map((provider)=><span key={provider.provider_id}>{provider.logo_path && <img src={`https://image.tmdb.org/t/p/w92${provider.logo_path}`} alt=""/>}{provider.provider_name}</span>)}</div></div>}
+            {movieDetails && !providerList.length && <p className="muted-copy provider-note">Streaming availability isn't listed for India right now.</p>}
+          </section>
+          <section className="detail-column">
+            <p className="eyebrow">THE PEOPLE IN THE STORY</p>
+            <div className="cast-list">{(movieDetails?.credits?.cast || []).slice(0,8).map((person)=><div className="cast-person" key={person.id}>
+              {person.profile_path ? <img src={`https://image.tmdb.org/t/p/w185${person.profile_path}`} alt=""/> : <span className="cast-avatar">{person.name?.slice(0,1)}</span>}
+              <div><strong>{person.name}</strong><small>{person.character || "Cast"}</small></div>
+            </div>)}</div>
+            {movieDetails?.credits?.cast?.length===0 && <p className="muted-copy">Cast information is not available yet.</p>}
+          </section>
+        </div>
+        {relatedMovies.length>0 && <section className="related-section"><div className="related-heading"><div><p className="eyebrow">IF YOU LIKED THIS</p><h3>Keep the credits rolling.</h3></div><span>MORE TO EXPLORE ↗</span></div><div className="related-grid">{relatedMovies.slice(0,6).map((movie)=><button className="related-card" key={movie.id} onClick={()=>openMovie(movie)}><img src={movie.poster_path ? IMAGE_BASE+movie.poster_path : ""} alt={movie.poster_path ? `Poster for ${movie.title}` : ""}/><span>{movie.title}</span><small>{movie.year || "—"} · ★ {Number(movie.rating || 0).toFixed(1)}</small></button>)}</div></section>}
+      </section>
+    </div>}
   </div>;
 
   function addFavourite(value) {
