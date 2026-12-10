@@ -79,11 +79,25 @@ function App() {
   useEffect(() => {
     let alive = true;
     if (!supabase) return undefined;
-    supabase.auth.getSession().then(({ data }) => {
-      if (alive) {
-        setUser(data.session?.user || null);
-        if (data.session?.user) refreshWatchlist(data.session.user);
+    // Restore the OAuth session before loading account-specific data.
+    supabase.auth.getSession().then(({ data, error }) => {
+      if (!alive) return;
+      if (error) {
+        console.error("CineMatch session restore failed:", error);
+        setNotice("Sign-in could not be completed. Please try signing in again.");
+        return;
       }
+      const current = data.session?.user || null;
+      setUser(current);
+      if (current) refreshWatchlist(current);
+      // Clean one-time callback parameters only after Supabase processes them.
+      if (window.location.search.includes("code=") || window.location.hash.includes("access_token=") || window.location.hash.includes("error=")) {
+        window.history.replaceState(null, document.title, window.location.pathname);
+      }
+    }).catch((error) => {
+      if (!alive) return;
+      console.error("CineMatch session restore failed:", error);
+      setNotice("Sign-in could not be completed. Please refresh and try again.");
     });
     const { data: listener } = supabase.auth.onAuthStateChange((event, session) => {
       const current = session?.user || null;
