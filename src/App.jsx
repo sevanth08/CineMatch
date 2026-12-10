@@ -83,11 +83,16 @@ function App() {
         if (data.session?.user) refreshWatchlist(data.session.user);
       }
     });
-    const { data: listener } = supabase.auth.onAuthStateChange((_event, session) => {
+    const { data: listener } = supabase.auth.onAuthStateChange((event, session) => {
       const current = session?.user || null;
       setUser(current);
-      if (current) refreshWatchlist(current);
-      else setWatchlist([]);
+      // Defer Supabase queries until after the auth callback returns.
+      Promise.resolve().then(() => current ? refreshWatchlist(current) : setWatchlist([]));
+      if (event === "PASSWORD_RECOVERY") {
+        setAuthMode("recovery");
+        setAuthOpen(true);
+        setAuthMessage("Choose a new password for your account.");
+      }
     });
     return () => { alive = false; listener.subscription.unsubscribe(); };
   }, [refreshWatchlist]);
@@ -154,8 +159,8 @@ function App() {
   const submitAuth = async (event) => {
     event.preventDefault();
     if (!supabase) { setAuthMessage("Supabase is not configured. Browsing still works."); return; }
-    if (!email.trim() || (authMode !== "reset" && password.length < 8)) {
-      setAuthMessage(authMode === "reset" ? "Enter your email address." : "Enter an email and a password with at least 8 characters.");
+    if ((authMode !== "recovery" && !email.trim()) || (authMode !== "reset" && password.length < 8)) {
+      setAuthMessage(authMode === "reset" ? "Enter your email address." : "Enter a password with at least 8 characters.");
       return;
     }
     setAuthBusy(true); setAuthMessage("");
@@ -163,10 +168,11 @@ function App() {
       let result;
       if (authMode === "signup") result = await supabase.auth.signUp({email:email.trim(),password,options:{emailRedirectTo:window.location.origin + window.location.pathname}});
       else if (authMode === "reset") result = await supabase.auth.resetPasswordForEmail(email.trim(),{redirectTo:window.location.origin + window.location.pathname});
+      else if (authMode === "recovery") result = await supabase.auth.updateUser({password});
       else result = await supabase.auth.signInWithPassword({email:email.trim(),password});
       if (result.error) throw result.error;
-      setAuthMessage(authMode === "signup" ? "Account created. Check your email if confirmation is enabled." : authMode === "reset" ? "Password reset link sent. Check your inbox." : "Signed in.");
-      if (authMode === "signin") { setAuthOpen(false); setPassword(""); }
+      setAuthMessage(authMode === "signup" ? "Account created. Check your email if confirmation is enabled." : authMode === "reset" ? "Password reset link sent. Check your inbox." : authMode === "recovery" ? "Password updated successfully." : "Signed in.");
+      if (authMode === "signin" || authMode === "recovery") { setAuthOpen(false); setPassword(""); }
     } catch (error) { setAuthMessage(error.message || "Authentication failed. Try again."); }
     finally { setAuthBusy(false); }
   };
@@ -271,11 +277,11 @@ function App() {
     {authOpen && <div className="modal-backdrop" onMouseDown={(e)=>{if(e.target===e.currentTarget)setAuthOpen(false);}}><section className="auth-modal" role="dialog" aria-modal="true" aria-labelledby="auth-title"><button className="modal-close" onClick={()=>setAuthOpen(false)} aria-label="Close">×</button><p className="eyebrow">YOUR PERSONAL FILM CLUB</p><h2 id="auth-title">{authMode==="signup"?"Create your account":authMode==="reset"?"Reset password":"Welcome back."}</h2><p className="muted-copy">Save films and keep your watchlist in sync.</p>
       {authMode!=="reset" && <button className="button button-outline google-button" onClick={signInGoogle} disabled={authBusy}>Continue with Google</button>}
       <div className="auth-divider"><span>OR WITH EMAIL</span></div>
-      <form onSubmit={submitAuth}><label>Email<input type="email" autoComplete="email" value={email} onChange={(e)=>setEmail(e.target.value)} required/></label>
-        {authMode!=="reset" && <label>Password<input type="password" autoComplete={authMode==="signin"?"current-password":"new-password"} value={password} onChange={(e)=>setPassword(e.target.value)} minLength={8} required/></label>}
-        <button className="button button-gold auth-submit" disabled={authBusy}>{authBusy?"Please wait…":authMode==="signup"?"Create account":authMode==="reset"?"Send reset link":"Sign in"}</button></form>
+      <form onSubmit={submitAuth}>{authMode!=="recovery" && <label>Email<input type="email" autoComplete="email" value={email} onChange={(e)=>setEmail(e.target.value)} required/></label>}
+        {authMode!=="reset" && <label>{authMode==="recovery"?"New password":"Password"}<input type="password" autoComplete={authMode==="signin"?"current-password":"new-password"} value={password} onChange={(e)=>setPassword(e.target.value)} minLength={8} required/></label>}
+        <button className="button button-gold auth-submit" disabled={authBusy}>{authBusy?"Please wait…":authMode==="signup"?"Create account":authMode==="reset"?"Send reset link":authMode==="recovery"?"Update password":"Sign in"}</button></form>
       {authMessage && <p className="status-line" role="status">{authMessage}</p>}
-      <div className="auth-links">{authMode==="signin" ? <><button onClick={()=>{setAuthMode("signup");setAuthMessage("");}}>Create account</button><button onClick={()=>{setAuthMode("reset");setAuthMessage("");}}>Forgot password?</button></> : <button onClick={()=>{setAuthMode("signin");setAuthMessage("");}}>Back to sign in</button>}</div>
+      <div className="auth-links">{authMode==="signin" ? <><button onClick={()=>{setAuthMode("signup");setAuthMessage("");}}>Create account</button><button onClick={()=>{setAuthMode("reset");setAuthMessage("");}}>Forgot password?</button></> : authMode!=="recovery" ? <button onClick={()=>{setAuthMode("signin");setAuthMessage("");}}>Back to sign in</button> : null}</div>
     </section></div>}
 
     {activeMovie && <div className="modal-backdrop" onMouseDown={(e)=>{if(e.target===e.currentTarget)setActiveMovie(null);}}><section className="movie-modal" role="dialog" aria-modal="true" aria-labelledby="movie-title"><button className="modal-close" onClick={()=>setActiveMovie(null)} aria-label="Close">×</button>{activeMovie.poster_path && <img src={IMAGE_BASE + activeMovie.poster_path} alt={"Poster for "+activeMovie.title}/>}<div><p className="eyebrow">FEATURE PRESENTATION</p><h2 id="movie-title">{activeMovie.title}</h2><p>{movieMeta(activeMovie)}</p><p>{activeMovie.overview || "No synopsis is available for this film."}</p><button className="button button-gold" onClick={()=>toggleWatchlist(activeMovie)}>{isSaved(activeMovie)?"Remove from watchlist":"Add to watchlist"}</button></div></section></div>}
