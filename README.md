@@ -1,78 +1,52 @@
-# CineMatch 🎬
-### Discover Movies That Match Your Mood
+# CineMatch
 
-CineMatch is a mood-based movie recommendation website designed to help users discover movies based on how they feel. Instead of endlessly scrolling through movie lists, users can select a mood and explore movies that match their preferences.
+A cinematic movie-discovery experience built with React, Vite, Supabase and TMDB.
 
-## 🌟 Features
+## Current features
 
-- **Mood-Based Recommendations:** Discover movies based on different moods and interests.
-- **Multiple Categories:** Explore categories such as Energetic, Inspiring Tech, Sci-Fi, and Horror.
-- **Movie Information:** View movie posters, release years, genres, directors, and lead actors.
-- **Movie Discovery:** Explore different movies through a simple and interactive interface.
-- **User Authentication:** Google sign-in integration using Supabase (in development).
+- Mood-based film discovery through the existing Supabase TMDB Edge Function.
+- Search and weekly trending films.
+- Film details, posters and watchlist actions.
+- Email/password and Google authentication through Supabase.
+- A local 40-film taste-matching catalogue using genre, theme and director signals.
+- Noir and Technicolor visual themes.
+- Responsive layout and reduced-motion support.
 
-## 🛠️ Technologies Used
+## Run locally
 
-- HTML5 – Website structure
-- CSS3 – Styling and responsive design
-- JavaScript – Interactive functionality and recommendation logic
-- TMDB API – Movie information, posters, and metadata
-- Supabase – Backend services and authentication integration
+Requirements: Node.js 20+ and npm.
 
-## 🚀 Getting Started
-
-Follow these steps to run CineMatch locally.
-
-### 1. Clone the Repository
-
-```bash
+\`\`\`bash
 git clone https://github.com/sevanth08/CineMatch.git
-```
-
-### 2. Navigate to the Project Folder
-
-```bash
 cd CineMatch
-```
+npm install
+npm run dev
+\`\`\`
 
-### 3. Run the Project
+Open the local URL printed by Vite.
 
-Open the main HTML file in your browser.
+## Configuration
 
-If you are using VS Code, you can use the Live Server extension for a better development experience.
+The existing \`config.js\` contains the Supabase project URL and public publishable key. These are browser-safe values. Never add a Supabase service-role/secret key or TMDB bearer token to frontend code.
 
-## 🔑 API Configuration
+The frontend calls the existing Supabase Edge Function at \`/functions/v1/tmdb\`. That function currently supports \`discover\`, \`search\` and \`trending\`. Keep its TMDB token in Supabase Function Secrets.
 
-CineMatch uses The Movie Database (TMDB) API to retrieve movie-related information.
+For local development, add \`http://localhost:5173\` to the function's allowed Origin list if it is not already present.
 
-To configure the API:
+## GitHub Pages
 
-1. Create an account on [TMDB](https://www.themoviedb.org/).
-2. Generate an API key.
-3. Configure the API key in the appropriate JavaScript configuration.
+Vite builds the site into \`dist/\` with the project base path \`/CineMatch/\`.
 
-**Note:** Never expose private API credentials or service-role keys in publicly accessible frontend code.
+The GitHub Actions workflow in \`.github/workflows/deploy.yml\` builds and deploys the site. In repository Settings → Pages, set **Build and deployment → Source** to **GitHub Actions**. The workflow deploys on pushes to \`main\`.
 
-## 🌐 Live Demo
+## Existing implementation
 
-[Visit CineMatch](https://sevanth08.github.io/CineMatch/)
+The previous static application is preserved in \`legacy.html\` as a reference during the React migration. Existing SQL files and the TMDB Edge Function source are retained. No database migrations are run by the frontend build.
 
-## 📌 Future Improvements
+## Roadmap
 
-- Complete user authentication.
-- Improve movie recommendation accuracy.
-- Add personalized movie watchlists.
-- Implement search and filtering functionality.
-- Improve mobile responsiveness.
-- Enhance the overall user experience.
+The first React foundation retains the existing core discovery loop. Reels, Roulette, Swipe, Movie DNA, the AI assistant and Watch Together will be added in subsequent feature sprints, built on shared movie and interaction services.
 
-## 👨‍💻 Developer
+## Credits
 
-**Sevanth**
-
-- GitHub: https://github.com/sevanth08
-- Project: [CineMatch](https://github.com/sevanth08/CineMatch)
-
----
-
-*Built with curiosity, creativity, and a love for movies. 🍿*
+Movie metadata and posters are provided by [The Movie Database (TMDB)](https://www.themoviedb.org/). CineMatch is not endorsed or certified by TMDB.
