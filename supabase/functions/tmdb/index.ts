@@ -85,7 +85,7 @@ Deno.serve(async (req) => {
   const action = query.get("action") ?? "";
   if (action === "details") {
     const id = query.get("id") ?? "";
-    if (!/^\\d{1,12}$/.test(id)) return json({ error: "Invalid movie ID." }, 400);
+    if (!/^\d{1,12}$/.test(id)) return json({ error: "Invalid movie ID." }, 400);
     path = `/movie/${id}`;
     params.set("append_to_response", "credits,videos,similar,recommendations,watch/providers");
     params.set("region", "IN");
